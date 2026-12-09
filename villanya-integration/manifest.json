@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "targetPackage": "ozko-immobilienstudio",
+  "files": [
+    {
+      "path": "video-editor.mjs",
+      "beforeSha256": "4048876fa772cc6f9d1141aae7988e94902c84cb173c699aea9e6c9a8b43b7ca",
+      "afterSha256": "ca370fa887b1af09451022bcf2d6834c3e1f121ec1781c5c23e8d1fb5f2d6f09",
+      "acceptedBeforeSha256": [
+        "366c192f7f9c022f2ac4cca435ff9f59705000c98c4a906102d69663e35a424d"
+      ]
+    },
+    {
+      "path": "server.mjs",
+      "beforeSha256": "b256820768bb153436576966b57476139e006bbd73d97fef23a65e514043b1cd",
+      "afterSha256": "3642b752dbd9fc6b3b5e01f74995f67650b5c0db404410cc1bae4bbd63f93f80",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/video-editor.js",
+      "beforeSha256": "3282b2a543dd8118c81918492b9bff05024a0ca216891da321cd7b5c222ab734",
+      "afterSha256": "a02441f5aad47cecd0b687e087488316620d8f8727e258bde202fec088d7da65",
+      "acceptedBeforeSha256": [
+        "339bac9752172d585f4104c273ab716be8d610d0a895793cbbc9ac0dc6a53c72"
+      ]
+    },
+    {
+      "path": "public/video-editor.html",
+      "beforeSha256": "51b308e09874f38094bd31e9e082ded5264e843000149e7d50160b4333f4b68c",
+      "afterSha256": "fdfe19d1373e9c49b2e19fad9b684e7e03803ace5eb24df342e3368289dca496",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/studio-navigation.mjs",
+      "beforeSha256": "ba7e70a5ea67eb57f756d0108d1d29c3f8af1d4d4a6c1d5176e336ff19d2d7d8",
+      "afterSha256": "5c5b4727534b09791285dc624c61e1596d61d5473209a31a57b604261f846fbd",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/navigation-model.mjs",
+      "beforeSha256": "7d222804c1a47fa31fba36c5c872154396df13903e70dc1d3f31d00cd15c7789",
+      "afterSha256": "f80ce1aa6cdd062ffa5053075a389e62e97395788ce860b142d9c16ec38bda7d",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/creative-catalog.mjs",
+      "beforeSha256": "74edd4299529e5ffac2810dc475d7bca06aa1f23a61f465398f99afa7c374466",
+      "afterSha256": "f0d420bd54582e0c3ed8f11d96714e72284f6fd1d7b01b2e573efcaeb8307081",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/local-edit-plan.mjs",
+      "beforeSha256": "5206dfc0c9699f04a54c46bc790152e814aa838b27b864530a45ddada7bf86c2",
+      "afterSha256": "9c4b11ddbce56dd70f2fccc19c4e693704d5f55a55bc834d4d79a29de55c481b",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/cinematic-model.mjs",
+      "beforeSha256": null,
+      "afterSha256": "eb1df63d9b966be7e521789d9b9410e56803dbc346eb626318979f32a147f177",
+      "acceptedBeforeSha256": [
+        "bc1b7150b38549cf2e4b45ce654e460fcdb429d77cdce9779846bd3f0c6d4172"
+      ]
+    },
+    {
+      "path": "cinematic-analysis.mjs",
+      "beforeSha256": null,
+      "afterSha256": "e4aaec9769ae03d0882a99d8356b6ddf14b4d12416d9e7e1d5af21e4433b2429",
+      "acceptedBeforeSha256": [
+        "586d7785e6cebe2d1623cc79d778f1104567c178d6936bf4d40ddb986695a434"
+      ]
+    },
+    {
+      "path": "cinematic-suite.test.mjs",
+      "beforeSha256": null,
+      "afterSha256": "1a879905b87d3507121fac81c60f8d20f17410c93f761fcdb216c4968a5b46f1",
+      "acceptedBeforeSha256": []
+    }
+  ]
+}
