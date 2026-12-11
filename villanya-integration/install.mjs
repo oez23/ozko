@@ -1,8 +1,14 @@
 // Updates source only; never starts/stops a service, changes env, or touches media.
 import {readFile,writeFile,mkdir,rename,copyFile,stat,realpath,rm} from 'node:fs/promises';import {createHash,randomUUID} from 'node:crypto';import path from 'node:path';import {fileURLToPath} from 'node:url';
-const packageRoot=fileURLToPath(new URL('./',import.meta.url));const [targetArg,mode='--check']=process.argv.slice(2);
+const packageRoot=fileURLToPath(new URL('./',import.meta.url));const [targetArg,mode='--check',selection]=process.argv.slice(2);
 if(!targetArg||!['--check','--apply'].includes(mode))throw Error('node install.mjs <existing-studio-path> [--check|--apply]');
 const target=await realpath(targetArg),manifest=JSON.parse(await readFile(new URL('./manifest.json',import.meta.url),'utf8'));
+if(selection){
+ if(!selection.startsWith('--only='))throw Error('Expected --only=path[,path]');
+ const requested=selection.slice(7).split(',');
+ if(requested.some(file=>!manifest.files.some(item=>item.path===file)))throw Error('Unknown integration file');
+ manifest.files=manifest.files.filter(item=>requested.includes(item.path));
+}
 const packageInfo=JSON.parse(await readFile(path.join(target,'package.json'),'utf8'));if(packageInfo.name!==manifest.targetPackage)throw Error('Wrong project: expected existing Villanya Studio');
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');const currentHash=async file=>{try{return hash(await readFile(file));}catch(e){if(e.code==='ENOENT')return null;throw e;}};
 const inside=(base,file)=>{const relative=path.relative(base,file);return relative!==''&&!relative.startsWith('..'+path.sep)&&relative!=='..'&&!path.isAbsolute(relative);};

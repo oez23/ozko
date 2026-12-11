@@ -70,6 +70,18 @@
       "beforeSha256": null,
       "afterSha256": "b7f0b63f3b408a4357760509d313ec67ca63e3b400e132152b58ada1ec24bdf4",
       "acceptedBeforeSha256": []
+    },
+    {
+      "path": "local-tasks.mjs",
+      "beforeSha256": "faff95d4c78ee3e137f66c680495b537d646deebf42f3ae344ec96984012ad87",
+      "afterSha256": "520928c23885949b8dd4545134742621473898217abc03c8bea1481ab7928fe5",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "local-tasks.test.mjs",
+      "beforeSha256": "abe7d4f41ab11053e863d82c47513e6060dd6cc1a5efaedab2376d1ab0724b57",
+      "afterSha256": "ce5f241e600d0fac62cb9e578ad5ab22f2984385dc8e39177a1209a69f63c731",
+      "acceptedBeforeSha256": []
     }
   ]
 }
