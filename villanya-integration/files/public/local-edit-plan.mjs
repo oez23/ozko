@@ -119,12 +119,14 @@ export function automaticCut(project,media,beats=[]){
    s.cameraMove=i%2?'pull':'push';
   }
   if(m?.kind==='video'&&Number.isFinite(m.duration)&&m.duration>=s.trim+rampPreset(s.seconds).at(-1).sourceFrame/30){s.speedRamp=rampPreset(s.seconds);s.volume=0;}
+  if(s.trackedText&&s.trackedText.binding!==trackingBinding(s,m?.hash,project.format,project.fit))delete s.trackedText;
   start+=s.seconds;return s;
  });
  if(start>300)fail('Automatik überschreitet 5 Minuten.');
  return {...project,scenes,transition:beats.length?'cut':'dissolve',captions:[]};
 }
 export const cinematicCapabilities=[
+ {id:'tracking2d',label:'Lokales 2D-Objekttracking',status:'local',path:'/video-editor'},
  {id:'camera',label:'Kamerafahrten',status:'local',path:'/image-to-video'},
  {id:'ramp',label:'Speed Ramps',status:'local',path:'/video-editor'},
  {id:'grade',label:'Farbkorrektur',status:'local',path:'/video-editor'},
@@ -135,3 +137,46 @@ export const cinematicCapabilities=[
  {id:'generative-camera',label:'Kling / Higgsfield',status:'existing-provider-workflow',path:'/walkthrough'},
  {id:'tracking',label:'Echtes 3D-Tracking & Text hinter Objekten',status:'unavailable',reason:'Kein geprüfter 3D-Tracker und kein zeitlich konsistenter Maskenexport vorhanden. Keine 2D-Animation als 3D ausgeben.'},
 ];
+
+export function trackingBinding(scene,sourceHash,format,fit){return JSON.stringify({mediaId:scene.mediaId,sourceHash,trim:scene.trim,seconds:scene.seconds,speed:scene.speed,speedRamp:scene.speedRamp??null,format,fit});}
+export function validateTrackedText(scene,media,project){
+ const tracking=scene.trackedText;if(tracking===undefined)return undefined;
+ if(media.kind!=='video'||scene.seconds>15||!tracking||tracking.mode!=='template-2d'||tracking.binding!==trackingBinding(scene,media.hash,project.format,project.fit))fail('Tracking passt nicht mehr zu Quelle, Zuschnitt oder Zeitkurve. Erneut analysieren oder Tracking entfernen.');
+ if(typeof tracking.text!=='string'||!tracking.text.trim()||tracking.text.length>100||/[\x00-\x1f]/.test(tracking.text))fail('Tracking-Text prüfen.');
+ const frames=Math.round(scene.seconds*30),points=tracking.points;
+ if(!Array.isArray(points)||points.length<2||points.length>300||points[0]?.frame!==0||points.at(-1)?.frame!==frames-1)fail('Tracking muss gesamte Szene abdecken.');
+ const checked=points.map((p,i)=>{if(!p||!Number.isInteger(p.frame)||!finite(p.frame,0,frames-1)||!finite(p.x,0,1)||!finite(p.y,0,1)||!finite(p.score,0,1)||typeof p.found!=='boolean'||(p.found&&p.score>.1)||(i&&(p.frame<=points[i-1].frame||p.frame-points[i-1].frame>3)))fail('Ungültige Trackingpunkte.');return {frame:p.frame,x:p.x,y:p.y,score:p.score,found:p.found};});
+ return {mode:'template-2d',text:tracking.text.trim(),binding:tracking.binding,points:checked,reviewRequired:true};
+}
+export function trackedTextAss(tracking,width,height,frames){
+ const time=frame=>{const cs=Math.round(frame/30*100);return `${Math.floor(cs/360000)}:${String(Math.floor(cs/6000)%60).padStart(2,'0')}:${String(Math.floor(cs/100)%60).padStart(2,'0')}.${String(cs%100).padStart(2,'0')}`;};
+ const text=tracking.text.replace(/[\\{}]/g,'').replace(/[\r\n]/g,' ');
+ let ass=`[Script Info]\nScriptType: v4.00+\nPlayResX: ${width}\nPlayResY: ${height}\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV\nStyle: Tracked,Segoe UI,${Math.round(Math.min(width,height)*.045)},&H00FFFFFF,&H00102018,1,2,1,5,10,10,10\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n`;
+ for(let i=0;i<tracking.points.length;i++){const p=tracking.points[i],next=tracking.points[i+1]??{...p,frame:frames};if(!p.found||!next.found)continue;const xy=q=>`${Math.round(q.x*width)},${Math.round(q.y*height)}`;ass+=`Dialogue: 0,${time(p.frame)},${time(next.frame)},Tracked,,0,0,0,,{\\an5\\move(${xy(p)},${xy(next)})}${text}\n`;}
+ return ass;
+}
+
+export function validateSoundEffect(scene,audio){
+ if(scene.soundEffect===undefined)return undefined;const effect=scene.soundEffect;
+ if(!effect||typeof effect!=='object'||!finite(effect.volume,0,1)||!finite(effect.offsetSeconds,0,scene.seconds-.05))fail('Soundeffekt-Lautstärke oder Einsatzzeit prüfen.');
+ const track=audio.find(a=>a.id===effect.audioId);if(!track||!/^[-a-f0-9]{36}$/i.test(track.id)||!['.wav','.mp3','.ogg'].includes(track.ext)||!Number.isFinite(track.duration)||track.duration<.05||!/^[a-f0-9]{64}$/.test(track.hash))fail('Eigenen gespeicherten Soundeffekt auswählen.');
+ return {audioId:track.id,hash:track.hash,volume:effect.volume,offsetSeconds:effect.offsetSeconds};
+}
+
+export function captureChecklist(project,reports){
+ const rate=value=>{if(typeof value!=='string')return null;const [n,d=1]=value.split('/').map(Number);const fps=n/d;return Number.isFinite(fps)&&fps>0?fps:null;};
+ const scenes=project.scenes.map((scene,index)=>{
+  const report=reports.find(r=>r.mediaId===scene.mediaId);if(!report)fail('Medienprüfung unvollständig.');const video=report.streams.find(s=>s.codec_type==='video'),notes=[],errors=[],fps=rate(video?.avg_frame_rate),nominal=rate(video?.r_frame_rate);
+  if(!video?.width||!video?.height)errors.push('Keine lesbare Bildspur.');
+  if(report.kind==='video'){
+   if(sourceSeconds(scene)>report.duration+.04)errors.push('Quellclip ist für Start, Dauer oder Geschwindigkeit zu kurz.');
+   if(fps&&fps<24)notes.push('Niedrige Quellbildrate: Zeitlupe kann sichtbar Frames wiederholen.');
+   if(fps&&fps>=50)notes.push('50/60-FPS-Quelle: Zeitlupe ist bei ausreichender Cliplänge möglich.');
+   if(fps&&nominal&&Math.abs(fps-nominal)>.1)notes.push('Abweichende durchschnittliche und nominelle Bildrate; Bewegungen im Export prüfen.');
+   if(['smpte2084','arib-std-b67'].includes(video?.color_transfer))notes.push('HDR-Quelle: Diese Pipeline garantiert kein HDR-Tonemapping. Vor Veröffentlichung prüfen.');
+  }
+  const [w,h]=project.format.split(':').map(Number);if(video&&project.fit==='cover'&&Math.abs(video.width/video.height-w/h)>.1)notes.push('Formatfüllender Beschnitt: Bildränder und wichtige Raumdetails prüfen.');
+  notes.push('Bildkomposition und Raumanschlüsse am tatsächlichen Material prüfen.');return {scene:index+1,kind:report.kind,width:video?.width??null,height:video?.height??null,sourceFps:fps,exportFps:30,notes,errors};
+ });
+ return {schemaVersion:1,canRender:scenes.every(s=>s.errors.length===0),renderFrames:Math.round(totalSeconds(project)*30),trackingFrames:project.scenes.filter(s=>s.trackedText).reduce((n,s)=>n+Math.round(s.seconds*30),0),externalCalls:0,scenes};
+}

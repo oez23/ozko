@@ -2,6 +2,8 @@
 
 This extends the **existing Villanya Studio**, not `villa-reel` with a second app. Read [PROJECT-ANALYSIS.md](PROJECT-ANALYSIS.md) first. The existing Studio is a local non-Git source tree; GitHub PR #1 is a different, smaller Remotion application. This integration package is bound to the verified Studio file hashes. It is not a standalone application and does not migrate the whole Studio into GitHub.
 
+The supplementary course-technique review and SaaS boundaries are documented in [VSM-FUNCTION-MAPPING.md](VSM-FUNCTION-MAPPING.md). The current update targets nine video-related source/test files. Server, shared navigation, HTML shell and creative catalogue have advanced independently and are deliberately excluded from replacement. Their current workspace and Higgsfield integration are preserved.
+
 ## Installation into existing Studio source
 
 Node 24 recommended. Existing Studio dependencies and its installed FFmpeg are reused. No additional installation, API key, service, deployment or schema reset is required.
@@ -36,6 +38,9 @@ Existing navigation → **Video schneiden · Cinematic Suite** → select stored
 | P1 Virtual staging / day-night | Existing image workflows, original comparison, private variant store and AI provenance. Direct links within same navigation. Existing provider enablement, budget, transfer and per-job consent apply. No new live generation tested. |
 | P2 Renovation / removal | Existing creative workflows reused with scene-production links. No new live generation tested. |
 | P2 3D tracking / text behind objects | **Not implemented**. No verified temporal tracker/mask pipeline in existing source. Disabled/explained rather than simulating with 2D animation. |
+| Local 2D object tracking | Real FFmpeg template matching after user selects a textured target; automatically tracked text in the actual MP4. Bounded 15-second/320-pixel analysis, source/time/crop binding, loss detection and explicit review. This does not satisfy 3D camera solving or object masking. |
+| Scene sound effects | Existing owned audio catalogue reused; separate effect per scene with gain and offset. Audio is hash-bound, mixed once and does not loop. Existing background soundtrack remains separate. |
+| Recording readiness | Read-only FPS/HDR/crop/source-length hints and actual render-frame count. Uses video-track duration rather than a longer audio/container duration. No automatic certified quality or cloud capacity claim. |
 | P2 Script / multilingual voice | New `video-script` text tool through existing provider/approval flow. Also free deterministic scene text draft in DE/EN/TR. Existing image-to-video installed-voice/narration/subtitle engine linked; no new automatic voice claim or additional paid call. Voice availability depends on installed languages. |
 | P2 Automatic room recognition | Filename/room-label ordering only, fully editable. No vision classification claim. |
 | P3 Calculator / branding / cost | Margin-based price calculator with integer cents and configurable tax. Existing saved projects, 31 theme/brand presets and provider job budget reservations reused. Reservations are not verified provider invoices. |

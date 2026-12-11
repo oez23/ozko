@@ -1,5 +1,26 @@
 # Development and verification report
 
+## Supplementary VSM implementation — 2026-12-11
+
+The publicly described course techniques were rechecked in the browser and mapped to the existing Studio in [VSM-FUNCTION-MAPPING.md](VSM-FUNCTION-MAPPING.md). This follow-up adds working local software rather than a course storefront:
+
+- Real 2D template tracking with source/crop/timing binding, target-loss handling, texture rejection and automatically moving text burned into the MP4. It is explicitly not 3D solving or a foreground-object mask.
+- Owned sound effects per scene, SHA-256-bound audio, adjustable gain/offset, one-shot mixing and exact output duration.
+- Read-only recording readiness: source FPS/HDR/crop hints, source-time bounds and output frame count. Media probing now prioritizes actual video-track duration over a longer audio/container duration.
+- Repeatability check for automatic production; outdated tracking is removed when an automatic time-curve change invalidates it.
+
+**76/76 selected Studio tests passed, zero failures/skips**, against the updated data-free source copy with current Studio dependencies. Host load increased this final run to 250.7 seconds; timings are not a performance guarantee. Tests include real FFmpeg template detection and HTTP integration, actual decoded tracked-text pixels, rejection of a disappearing/untextured target, decoded SFX audio before/during/after its selected window, longer-container-audio regression, and the existing render/provider/publication suites. Earlier results below are retained as the initial integration history.
+
+After source integration, **14/14 focused tests passed directly in the actual Studio directory**, with zero skips/failures (19.7 seconds). Package/installer/rollback tests also passed **2/2**. All nine installed source hashes match the package; rollback check verified the seven files actually changed by this increment. Backup: `backups/cinematic-2026-12-11T12-35-30-881Z-a909af2d-869f-4539-b7dd-2117c4817dca`. Existing source/HTML/navigation changes were not overwritten, and neither the existing Studio process nor any provider configuration was restarted/changed.
+
+The actual server, workspace navigation and HTML shell advanced independently while work was paused. Those files are preserved and no longer replaced by this package. The final package targets nine video-related source/test files; hash checks refuse unrelated edits. No existing Studio feature, original media, API key, cost gate or provider setting is removed. The new preview only loads a second video frame when the tracking controls are opened.
+
+The final new ROI-picker/SFX/readiness UI could not be reaccepted visually: the earlier in-app browser session was interrupted during synthetic-file selection, and the resumed environment reports no available browser connections. No browser success is claimed for these added controls. Syntax, pure functions, real HTTP analysis, real decoded video/text and audio output are verified; remaining risk is browser layout/pointer interaction. Recheck with a synthetic clip in the existing Videoeditor, mark a target using both pointer and numeric inputs, render the preview, then test the sound offset and readiness report. The prior initial-integration browser/mobile checks below concern the earlier UI version only.
+
+No paid API requests, deployment or automatic restart is part of this update. SaaS boundaries and remaining 3D/masking/generative acceptance are documented in the mapping. The loopback application has not been declared ready for public multi-tenant hosting.
+
+## Initial integration history
+
 ## Scope and source identity
 
 Actual target: local, previously non-Git `Immobilienstudio` source documented in PROJECT-ANALYSIS.md. Existing shared navigation and Videoeditor are extended, with no independent app or second product UI. Git branch `feat/ai-cinematic-suite` is based on PR #1 commit `2c406f1`; PR #1 and default branch remain unmerged and unchanged. This package does not claim the complete Studio is already hosted in `oez23/ozko`.
@@ -60,7 +81,7 @@ In the actual Studio directory (Windows, existing FFmpeg and dependencies):
 
 ```powershell
 $env:VILLANYA_APPROVED_PHOTO='<repository>\fotos\optimiert\4.jpg'
-node --test --test-concurrency=2 cinematic-suite.test.mjs camera-motion.test.mjs camera-transitions.test.mjs video-editor.test.mjs video-workflow.test.mjs image-video.test.mjs image-video-sequence.test.mjs image-video-branding.test.mjs image-video-finish.test.mjs walkthrough.test.mjs walkthrough-higgsfield.test.mjs creative-studio.test.mjs publication-guard.test.mjs navigation.test.mjs generation-guards.test.mjs
+node --test --test-concurrency=2 cinematic-suite.test.mjs cinematic-tracking.test.mjs cinematic-sfx.test.mjs camera-motion.test.mjs camera-transitions.test.mjs video-editor.test.mjs video-workflow.test.mjs image-video.test.mjs image-video-sequence.test.mjs image-video-branding.test.mjs image-video-finish.test.mjs walkthrough.test.mjs walkthrough-higgsfield.test.mjs creative-studio.test.mjs publication-guard.test.mjs navigation.test.mjs generation-guards.test.mjs
 ```
 
 Installer test from this repository needs `VILLANYA_STUDIO_SOURCE` pointing to an unchanged original Studio snapshot or the consolidated original-source backup. It creates disposable temporary test directories, not production job/media records.

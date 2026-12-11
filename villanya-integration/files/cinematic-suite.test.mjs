@@ -5,6 +5,7 @@ import {analyzeBeats,analyzeColor} from './cinematic-analysis.mjs';
 import {validateVideoProject,renderVideo,runTool,probeMedia,createVideoEditor} from './video-editor.mjs';
 import {execFileSync} from 'node:child_process';
 import http from 'node:http';
+import {captureChecklist} from './public/local-edit-plan.mjs';
 const engine=new URL('./integrations/ffmpeg/',import.meta.url),ffmpeg=fileURLToPath(new URL('ffmpeg.exe',engine)),ffprobe=fileURLToPath(new URL('ffprobe.exe',engine));
 const scene=()=>({mediaId:'clip',label:'Wohnzimmer',seconds:2,trim:0,speed:1,volume:0,speedRamp:rampPreset(2)});
 const base=()=>({title:'',brand:'',branded:false,format:'16:9',quality:720,fit:'cover',transition:'cut',motion:false,audioId:null,audioVolume:.1,scenes:[scene()]});
@@ -42,7 +43,13 @@ test('Analysis HTTP enforces origin, object ownership, source hash and shared re
  await runTool(ffmpeg,['-v','error','-n','-f','lavfi','-i','color=c=gray:s=160x90','-frames:v','1',fileURLToPath(file)]);const bytes=await readFile(file),hash=createHash('sha256').update(bytes).digest('hex');const current={revision:1,draft:{id:'test'},media:[{id,kind:'image',hash,ext:'.png'}]},resources={aiBusy:false,renderBusy:false};const handler=await createVideoEditor(root,()=>current,{resources,engineDirectory:engine});const server=http.createServer(async(req,res)=>{if(!await handler(req,res)){res.writeHead(404);res.end();}});await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));t.after(()=>new Promise(resolve=>server.close(resolve)));const origin='http://127.0.0.1:'+server.address().port;
  const post=(data,from=origin)=>fetch(origin+'/api/video-editor/cinematic-analysis',{method:'POST',headers:{Origin:from,'Content-Type':'application/json'},body:JSON.stringify(data)});const input={kind:'color',propertyId:'test',mediaIds:[id]};
  assert.equal((await post(input,'https://evil.example')).status,403);assert.equal((await post({...input,propertyId:'foreign'})).status,409);assert.equal((await post({...input,mediaIds:['../../private']})).status,400);resources.renderBusy=true;assert.equal((await post(input)).status,409);resources.renderBusy=false;
- const result=await post(input);assert.equal(result.status,200);assert.equal((await result.json())[0].mediaId,id);assert.equal(resources.aiBusy,false);await writeFile(file,Buffer.from('changed'));assert.equal((await post(input)).status,409);assert.equal(resources.aiBusy,false);
+ const result=await post(input);assert.equal(result.status,200);assert.equal((await result.json())[0].mediaId,id);assert.equal(resources.aiBusy,false);const readiness=await post({kind:'readiness',propertyId:'test',project:{...base(),scenes:[{...scene(),mediaId:id,speedRamp:undefined}]}});assert.equal(readiness.status,200);assert.equal((await readiness.json()).renderFrames,60);await writeFile(file,Buffer.from('changed'));assert.equal((await post(input)).status,409);assert.equal(resources.aiBusy,false);
+});
+test('Capture readiness reports actual FPS/HDR/crop/source-time issues without mutating project',()=>{
+ const p=base(),before=structuredClone(p);const report=captureChecklist(p,[{mediaId:'clip',kind:'video',duration:1,streams:[{codec_type:'video',width:720,height:1280,avg_frame_rate:'60/1',r_frame_rate:'60/1',color_transfer:'smpte2084'}]}]);assert.equal(report.canRender,false);assert.equal(report.renderFrames,60);assert.equal(report.externalCalls,0);assert.ok(report.scenes[0].notes.some(n=>n.includes('HDR')));assert.ok(report.scenes[0].notes.some(n=>n.includes('60-FPS')));assert.ok(report.scenes[0].errors.some(n=>n.includes('kurz')));assert.deepEqual(p,before);
+});
+test('Native media probe uses actual video duration even when the audio/container is longer',async t=>{
+ const folder=await mkdtemp(join(tmpdir(),'villanya-track-duration-'));t.after(()=>rm(folder,{recursive:true,force:true}));const file=join(folder,'long-audio.mp4');await runTool(ffmpeg,['-v','error','-n','-f','lavfi','-i','testsrc2=size=160x90:rate=30:duration=1','-f','lavfi','-i','sine=duration=3','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac',file]);const info=await probeMedia(ffprobe,file);assert.ok(info.duration>=.99&&info.duration<1.05);
 });
 test('Approved repository photo actually renders with camera motion and grading without changing the original',async t=>{
  const source=process.env.VILLANYA_APPROVED_PHOTO;if(!source){t.skip('VILLANYA_APPROVED_PHOTO not provided');return;}
