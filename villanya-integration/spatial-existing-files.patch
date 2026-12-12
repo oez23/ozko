@@ -1,0 +1,161 @@
+diff --git a/video-editor.mjs b/video-editor.mjs
+index 15b3cda..c19a6fb 100644
+--- a/video-editor.mjs
++++ b/video-editor.mjs
+@@ -1,4 +1,6 @@
+ import {trackTemplate} from './cinematic-tracking.mjs';
++import {trackSpatial,writeSpatialOverlay} from './cinematic-spatial.mjs';
++import {validateSpatialEffects} from './public/local-edit-plan.mjs';
+ import {validateRamp,sourceSeconds,rampSetpts,validateTrackedText,trackedTextAss,validateSoundEffect,captureChecklist} from './public/local-edit-plan.mjs';
+ import {analyzeBeats,analyzeColor} from './cinematic-analysis.mjs';
+ import {writeBathOverlay} from './bath-overlay.mjs';
+@@ -22,7 +24,7 @@ export function validateVideoProject(input,studio,audio=[]){
+  if(!input||!Array.isArray(input.scenes)||!input.scenes.length||input.scenes.length>editorSceneLimit)fail(`1 bis ${editorSceneLimit} Szenen auswählen.`);
+  if(!formats.includes(input.format)||![720,1080].includes(input.quality)||!transitions.includes(input.transition)||!['contain','cover'].includes(input.fit))fail('Videoformat prüfen.');
+  const edited=(m,seen=new Set())=>{if(!m||seen.has(m.id))return false;seen.add(m.id);return Boolean(m.transformation&&!['photo-adjustment','social-card'].includes(m.transformation))||edited(studio.media.find(x=>x.id===m.sourceId),seen);};
+- const scenes=input.scenes.map(s=>{if(!s||typeof s!=='object'||Array.isArray(s))fail('Szenenwerte prüfen.');const m=studio.media.find(m=>m.id===s.mediaId);if(!m)fail('Quellmedium fehlt.');if(s.cameraMove!==undefined&&(!cameraMoves.includes(s.cameraMove)||m.kind!=='image'))fail('Kamerabewegung nur für Fotos auswählen.');if(s.cameraPace!==undefined&&(!validCameraPace(s.cameraPace)||m.kind!=='image'))fail('Kameratempo nur für Fotos auswählen.');const speedRamp=validateRamp(s,m.kind),trackedText=validateTrackedText(s,m,input),soundEffect=validateSoundEffect(s,audio);return {...(soundEffect?{soundEffect}:{}),...(trackedText?{trackedText}:{}),...(speedRamp?{speedRamp}:{}),...(s.cameraPace!==undefined&&s.cameraPace!=='slow'?{cameraPace:s.cameraPace}:{}),...(s.cameraMove!==undefined?{cameraMove:s.cameraMove}:{}),mediaId:m.id,hash:m.hash,label:text(s.label??'',120),seconds:num(s.seconds,.5,editorSceneSeconds),trim:m.kind==='video'?num(s.trim,0,7200):0,speed:m.kind==='video'?num(s.speed,.5,2):1,volume:num(s.volume,0,2),brightness:num(s.brightness??0,-.3,.3),contrast:num(s.contrast??1,.5,1.5),saturation:num(s.saturation??1,0,2),aiEdited:edited(m)};});
++ const scenes=input.scenes.map(s=>{if(!s||typeof s!=='object'||Array.isArray(s))fail('Szenenwerte prüfen.');const m=studio.media.find(m=>m.id===s.mediaId);if(!m)fail('Quellmedium fehlt.');if(s.cameraMove!==undefined&&(!cameraMoves.includes(s.cameraMove)||m.kind!=='image'))fail('Kamerabewegung nur für Fotos auswählen.');if(s.cameraPace!==undefined&&(!validCameraPace(s.cameraPace)||m.kind!=='image'))fail('Kameratempo nur für Fotos auswählen.');const speedRamp=validateRamp(s,m.kind),trackedText=validateTrackedText(s,m,input),soundEffect=validateSoundEffect(s,audio);return {...validateSpatialEffects(s,m,input),...(soundEffect?{soundEffect}:{}),...(trackedText?{trackedText}:{}),...(speedRamp?{speedRamp}:{}),...(s.cameraPace!==undefined&&s.cameraPace!=='slow'?{cameraPace:s.cameraPace}:{}),...(s.cameraMove!==undefined?{cameraMove:s.cameraMove}:{}),mediaId:m.id,hash:m.hash,label:text(s.label??'',120),seconds:num(s.seconds,.5,editorSceneSeconds),trim:m.kind==='video'?num(s.trim,0,7200):0,speed:m.kind==='video'?num(s.speed,.5,2):1,volume:num(s.volume,0,2),brightness:num(s.brightness??0,-.3,.3),contrast:num(s.contrast??1,.5,1.5),saturation:num(s.saturation??1,0,2),aiEdited:edited(m)};});
+  if(scenes.reduce((n,s)=>n+s.seconds,0)>editorFilmSeconds)fail('Maximal 5 Minuten pro Film.');
+  const audioId=input.audioId||null;if(audioId&&!audio.some(a=>a.id===audioId))fail('Tondatei fehlt.');
+  return {...validateEffects(input,scenes),name:text(input.name??'',160),propertyId:studio.draft.id,title:text(input.title??'',120),brand:text(input.brand??'',60),format:input.format,quality:input.quality,transition:input.transition,fit:input.fit,motion:input.motion===true,audioId,audioVolume:num(input.audioVolume??.15,0,1),scenes};
+@@ -86,7 +88,7 @@ export async function renderVideo({project,studio,audio,directory,ffmpeg,ffprobe
+   const fit=project.fit==='contain'?`scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=0x10251e`:`scale=${w}:${h}:force_original_aspect_ratio=increase,crop=${w}:${h}`;
+   const filters=[rampSetpts(scene),fit,`eq=brightness=${scene.brightness??0}:contrast=${scene.contrast??1}:saturation=${scene.saturation??1}`,'setsar=1','fps=30','format=yuv420p'];if(m.kind==='image'){const move=scene.cameraMove??'auto',directed=cameraMotionFilter(move,scene.seconds,w,h,scene.cameraPace);if(directed)filters.push(directed);else if(move==='auto'&&project.motion)filters.push(`zoompan=z='min(1.04,1+on*0.0003)':x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':d=1:s=${w}x${h}:fps=30`);}
+   const label=[i===0?[project.title,scene.label].filter(Boolean).join('\n'):scene.label,scene.aiEdited?'KI-bearbeitet':'',project.branded===false?'':project.brand].filter(Boolean).join('\n');if(project.themeId||project.subtitle||project.cta||project.captions?.length){filters.push(...await themeFilters({project,scene,index:i,width:w,height:h,directory}));}else if(label){await writeFile(new URL('label-'+i+'.txt',directory),lines(label));filters.push(`drawtext=fontfile='C\\:/Windows/Fonts/segoeui.ttf':textfile='label-${i}.txt':expansion=none:fontsize=${Math.round(Math.min(w,h)*.043)}:fontcolor=white:box=1:boxcolor=black@0.55:boxborderw=14:x=32:y=h-th-48`);}
+-  if(scene.trackedText){await writeFile(new URL('tracking-'+i+'.ass',directory),trackedTextAss(scene.trackedText,w,h,Math.round(scene.seconds*30)));filters.push('ass=tracking-'+i+'.ass');}
++  if(scene.trackedText&&!scene.objectMask&&!scene.spatialText){await writeFile(new URL('tracking-'+i+'.ass',directory),trackedTextAss(scene.trackedText,w,h,Math.round(scene.seconds*30)));filters.push('ass=tracking-'+i+'.ass');}
+   if(project.transition==='fade'){const d=Math.min(.25,scene.seconds/4);filters.push(`fade=t=in:st=0:d=${d}`,`fade=t=out:st=${scene.seconds-d}:d=${d}`);}
+   const videoMap=scene.bathEffect?'[bathout]':'0:v:0';
+   if(scene.bathEffect){
+@@ -106,6 +108,10 @@ export async function renderVideo({project,studio,audio,directory,ffmpeg,ffprobe
+    await runTool(ffmpeg,['-v','error','-nostdin','-n','-protocol_whitelist','file,pipe','-i','segment-'+i+'.mp4','-protocol_whitelist','file,pipe','-i',file,'-filter_complex','[1:a]volume='+effect.volume+',adelay='+Math.round(effect.offsetSeconds*1000)+':all=1[fx];[0:a][fx]amix=inputs=2:duration=first:normalize=0,alimiter=limit=0.95[a]','-map','0:v:0','-map','[a]','-t',String(scene.seconds),'-c:v','copy','-c:a','aac','-ar','48000','-ac','2','segment-'+i+'-sfx.mp4'],{cwd:folder,signal,timeout:60000});
+    await rename(new URL('segment-'+i+'-sfx.mp4',directory),new URL('segment-'+i+'.mp4',directory));
+   }
++  if(scene.spatialText||(scene.objectMask&&scene.trackedText)){
++   const overlay=await writeSpatialOverlay({scene,project,directory,index:i,ffmpeg,runTool,signal});
++   try{await runTool(ffmpeg,['-v','error','-nostdin','-y','-filter_complex_threads','1','-i','segment-'+i+'.mp4','-f','rawvideo','-pixel_format','rgba','-video_size',overlay.width+'x'+overlay.height,'-framerate','30','-i',fileURLToPath(overlay.file),'-filter_complex',`[1:v]scale=${w}:${h}:flags=bilinear[fx];[0:v][fx]overlay=shortest=1:format=auto,format=yuv420p[v]`,'-map','[v]','-map','0:a:0','-t',String(scene.seconds),'-c:v','libx264','-preset','veryfast','-crf','23','-c:a','copy','spatial-segment-'+i+'.mp4'],{cwd:folder,signal,timeout:240000});await rename(new URL('spatial-segment-'+i+'.mp4',directory),new URL('segment-'+i+'.mp4',directory));}finally{await unlink(overlay.file).catch(()=>{});}
++  }
+   if(scene.bathEffect)await unlink(new URL('bath-fx-'+i+'.rgba',directory));await onProgress(Math.round((i+1)/project.scenes.length*85));
+  }
+  const overlap=overlapFor(project);
+@@ -138,7 +144,7 @@ export async function createVideoEditor(directory,getStudio,{resources={aiBusy:f
+  const metadataCache=new Map();
+  async function mediaInfo(media){if(media.kind==='image')return {duration:null,audio:false};if(resources.aiBusy)fail('Zuerst lokale KI-Analyse beenden.',409);if(!available)fail('Lokale Renderengine fehlt.',409);const key=media.id+':'+media.hash;if(metadataCache.has(key))return metadataCache.get(key);const info=await probeMedia(ffprobe,fileURLToPath(new URL('media/'+media.id+media.ext,directory)));if(!info.video||!Number.isFinite(info.duration)||info.duration<.5)fail('Videoclip ist nicht lesbar oder kürzer als eine halbe Sekunde.');const value={duration:info.duration,audio:!!info.audio};if(metadataCache.size>=60)metadataCache.clear();metadataCache.set(key,value);return value;}
+  const stale=p=>p.propertyId!==getStudio().draft.id||p.scenes.some(s=>!getStudio().media.some(m=>m.id===s.mediaId&&m.hash===s.hash));
+- const view=()=>({...state,cinematicAvailable:true,tracking2dAvailable:true,effectAudioAvailable:true,captureCheckAvailable:true,engineAvailable:available,localOnly:true,projects:state.projects.map(p=>({...p,stale:stale(p)}))});
++ const view=()=>({...state,cinematicAvailable:true,spatialTrackingAvailable:true,tracking2dAvailable:true,effectAudioAvailable:true,captureCheckAvailable:true,engineAvailable:available,localOnly:true,projects:state.projects.map(p=>({...p,stale:stale(p)}))});
+  async function processJob(id,project){const controller=new AbortController();active={id,controller};resources.renderBusy=true;try{await save(s=>Object.assign(s.jobs.find(j=>j.id===id),{status:'running'}));const output=await renderVideo({project,studio:getStudio(),audio:state.audio,directory:new URL('video-job-'+id+'/',directory),ffmpeg,ffprobe,signal:controller.signal,onProgress:progress=>save(s=>s.jobs.find(j=>j.id===id).progress=progress)});await save(s=>Object.assign(s.jobs.find(j=>j.id===id),{status:controller.signal.aborted?'cancelled':'done',progress:100,output}));}catch(e){await save(s=>Object.assign(s.jobs.find(j=>j.id===id),{status:controller.signal.aborted?'cancelled':'failed',error:controller.signal.aborted?'Export abgebrochen.':e.status?e.message:'Lokaler Export fehlgeschlagen. Clip prüfen oder kürzere Auswahl versuchen.'}));}finally{active=null;resources.renderBusy=false;}}
+  const handler=async(req,res)=>{const url=new URL(req.url,'http://local'),path=url.pathname;if(path!=='/api/video-editor'&&!path.startsWith('/api/video-editor/'))return false;const reply=(status,x,type='application/json; charset=utf-8')=>{res.writeHead(status,{'Content-Type':type,'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'});res.end(type.startsWith('application/json')?JSON.stringify(x):x);return true;};try{
+  if(req.method==='GET'&&path==='/api/video-editor')return reply(200,view());
+@@ -162,7 +168,7 @@ export async function createVideoEditor(directory,getStudio,{resources={aiBusy:f
+     for(const id of new Set(project.scenes.map(s=>s.mediaId))){const media=bound.media.find(m=>m.id===id);if(!/^[-a-f0-9]{36}$/.test(media.id)||!['.jpg','.jpeg','.png','.webp','.mp4','.mov','.webm'].includes(media.ext))fail('Objektmedium fehlt.');const file=fileURLToPath(new URL('media/'+media.id+media.ext,directory));await verify(media,file);reports.push({mediaId:id,kind:media.kind,...await probeMedia(ffprobe,file)});await verify(media,file);unchanged();}
+     return reply(200,captureChecklist(project,reports));
+    }
+-   if(input.kind==='track'){
++   if(['track','mask','planar3d'].includes(input.kind)){
+ 
+     const bound=getStudio(),project=validateVideoProject(input.project,bound,state.audio);
+     if(project.scenes.length!==1)fail('Tracking benötigt genau eine Szene.');
+@@ -170,7 +176,9 @@ export async function createVideoEditor(directory,getStudio,{resources={aiBusy:f
+     if(media.kind!=='video'||!/^[-a-f0-9]{36}$/.test(media.id)||!['.mp4','.mov','.webm'].includes(media.ext))fail('Eigenen Videoclip auswählen.');
+     const file=fileURLToPath(new URL('media/'+media.id+media.ext,directory));await verify(media,file);
+     const info=await probeMedia(ffprobe,file);if(!info.video||sourceSeconds(scene)>info.duration+.04)fail('Tracking-Zeiten liegen außerhalb des Clips.');
+-    const result=await trackTemplate({ffmpeg,file,scene,format:project.format,fit:project.fit,sourceHash:media.hash,region:input.region,text:input.text});
++    const options={ffmpeg,file,scene,format:project.format,fit:project.fit,sourceHash:media.hash,region:input.region,text:input.text,input};
++    const result=input.kind==='track'?await trackTemplate(options):await trackSpatial(options);
++    if(input.kind!=='track')validateSpatialEffects({...scene,[input.kind==='mask'?'objectMask':'spatialText']:result},media,project);
+     await verify(media,file);unchanged();return reply(200,result);
+    }
+    if(input.kind==='beats'){
+diff --git a/public/video-editor.js b/public/video-editor.js
+index 7631a85..8e9e86d 100644
+--- a/public/video-editor.js
++++ b/public/video-editor.js
+@@ -1,4 +1,5 @@
+ import {mountBrandControl} from '/brand-controls.mjs';
++import {trackingBinding,validateSpatialEffects} from '/local-edit-plan.mjs';
+ import {profileForEditor} from '/brand-profile.mjs';
+ import {rampPreset,sourceSeconds,validateRamp,automaticCut,sceneScript,priceQuote,cinematicCapabilities} from '/local-edit-plan.mjs';
+ import {attachVideoAssistant} from '/video-assistant.js';
+@@ -68,6 +69,7 @@ function attachSceneCinematic(card,scene,media,{changed,scenes,enabled,trackingE
+  const clear=el('button','Konstantes Tempo verwenden',box);clear.type='button';clear.onclick=()=>{delete scene.speedRamp;changed();scenes();};
+  if(scene.speedRamp){const field=el('textarea',undefined,el('label','Kurve: Ausgabe- und Quellframes bei 30 FPS',box));field.value=JSON.stringify(scene.speedRamp);field.rows=5;field.onchange=()=>{try{const ramp=JSON.parse(field.value);validateRamp({...scene,speedRamp:ramp},'video');scene.speedRamp=validateRamp({...scene,speedRamp:ramp},'video');changed();status.textContent='Benötigte Quelle bis '+sourceSeconds(scene).toFixed(2)+' s. Beim Speichern gegen die Datei geprüft.';}catch(e){status.textContent=e.message;}};}
+  attachTrackingControls(box,scene,media,{changed,scenes,enabled:trackingEnabled,project,studio,action,api});
++ attachSpatialControls(box,scene,media,{changed,scenes,project,studio,action,api});
+  const hint=el('p','Variabler Originalton wird bewusst stummgeschaltet. Musik und Sprecher bleiben eigenständige Spuren. Änderungen der Szenendauer benötigen eine angepasste Kurve.',box);hint.className='hint';
+ }
+ function attachCinematicPanel({getProject,getStudio,getState,changed,scenes,fields,action,api,say,details}){
+@@ -116,6 +118,25 @@ function attachTrackingControls(parent,scene,media,{changed,scenes,enabled,proje
+  const clear=el('button','Tracking entfernen',panel);clear.type='button';clear.onclick=()=>{delete scene.trackedText;changed();scenes();};
+  label.onchange=()=>{if(scene.trackedText){scene.trackedText.text=label.value;changed();}};
+ }
++function attachSpatialControls(parent,scene,media,{changed,scenes,project,studio,action,api}){
++ const panel=el('details',undefined,parent);el('summary','Objektmasken & kalibriertes 3D-Flächentracking',panel);
++ if(!state.spatialTrackingAvailable){el('p','Neue Serverfunktionen nach kontrolliertem Studio-Neustart verfügbar.',panel);return;}
++ el('p','Maximal 15 Sekunden. Konturen manuell markieren und lokal verfolgen; Verformungen mit Keyframes korrigieren. Für 3D vier markante Ecken einer rechteckigen Fläche im Uhrzeigersinn (oben links zuerst) wählen. Keine vollständige Raumrekonstruktion.',panel);
++ const mode=el('select',undefined,el('label','Punktauswahl',panel));for(const [id,label]of [['mask','Objektkontur'],['plane','Vier Flächenecken']])el('option',label,mode).value=id;
++ const canvas=el('canvas',undefined,panel),aspect=project.format.split(':').map(Number).reduce((a,b)=>a/b);canvas.width=320;canvas.height=Math.round(320/aspect);canvas.style.width='100%';canvas.style.maxWidth='480px';canvas.setAttribute('aria-label','Objektkontur oder vier Flächenecken im ersten Videobild markieren');
++ const video=document.createElement('video');video.muted=true;video.preload='metadata';let loaded=false,points=[];const draw=()=>{const ctx=canvas.getContext('2d');ctx.fillStyle='#111';ctx.fillRect(0,0,canvas.width,canvas.height);if(video.readyState>=2){const scale=project.fit==='cover'?Math.max(canvas.width/video.videoWidth,canvas.height/video.videoHeight):Math.min(canvas.width/video.videoWidth,canvas.height/video.videoHeight),w=video.videoWidth*scale,h=video.videoHeight*scale;ctx.drawImage(video,(canvas.width-w)/2,(canvas.height-h)/2,w,h);}ctx.strokeStyle='#facc15';ctx.fillStyle='#facc15';ctx.beginPath();points.forEach((p,i)=>{if(i)ctx.lineTo(p.x*canvas.width,p.y*canvas.height);else ctx.moveTo(p.x*canvas.width,p.y*canvas.height);});ctx.closePath();ctx.stroke();points.forEach((p,i)=>{ctx.fillRect(p.x*canvas.width-3,p.y*canvas.height-3,6,6);ctx.fillText(String(i+1),p.x*canvas.width+5,p.y*canvas.height-5);});};
++ panel.addEventListener('toggle',()=>{if(panel.open&&!loaded){loaded=true;video.src='/api/studio/media/'+media.id;video.load();}});video.onloadedmetadata=()=>{video.currentTime=scene.trim;};video.onloadeddata=draw;video.onseeked=draw;
++ const selection=el('textarea',undefined,el('label','Normierte Punkte x/y (auch direkt bearbeitbar)',panel));selection.rows=4;selection.value='[]';selection.onchange=()=>{try{const next=JSON.parse(selection.value);if(!Array.isArray(next)||next.length>32||next.some(p=>!p||!Number.isFinite(p.x)||!Number.isFinite(p.y)||p.x<0||p.x>1||p.y<0||p.y>1))throw Error('Punkte innerhalb 0–1 eingeben.');points=next;draw();}catch(e){status.textContent=e.message;}};
++ canvas.onpointerdown=e=>{if(points.length>=(mode.value==='plane'?4:32))return;const rect=canvas.getBoundingClientRect();points.push({x:Number(Math.max(0,Math.min(1,(e.clientX-rect.left)/rect.width)).toFixed(4)),y:Number(Math.max(0,Math.min(1,(e.clientY-rect.top)/rect.height)).toFixed(4))});selection.value=JSON.stringify(points);draw();};
++ const button=(label,fn)=>{const b=el('button',label,panel);b.type='button';b.onclick=fn;return b;};button('Punktauswahl zurücksetzen',()=>{points=[];selection.value='[]';draw();});
++ const params={};for(const [key,label,value,min,max]of [['focal','Brennweite / Bildhöhe (aus Aufnahme kalibrieren)',1.2,.3,5],['planeWidth','Flächenbreite (relative Einheit)',1,.1,10],['planeHeight','Flächenhöhe (gleiche Einheit)',1,.1,10],['depth','Textextrusion (Flächeneinheit)',.04,0,.3]]){const input=el('input',undefined,el('label',label,panel));input.type='number';input.min=min;input.max=max;input.step='.01';input.value=value;params[key]=input;}
++ const label=el('input',undefined,el('label','3D-Text',panel));label.maxLength=80;label.value=scene.spatialText?.text||scene.label||'Raum';
++ const status=el('p',state.spatialTrackingAvailable?'Lokale Analyse bereit. Ergebnis im MP4 prüfen.':'Neue Serverfunktionen benötigen einen kontrollierten Neustart.',panel);
++ button('Kontur als manuelle Maske anlegen',()=>{try{const binding=trackingBinding(scene,media.hash,project.format,project.fit),candidate={...scene,objectMask:{binding,keyframes:[{frame:0,found:true,points},{frame:Math.round(scene.seconds*30)-1,found:true,points}]}};scene.objectMask=validateSpatialEffects(candidate,media,project).objectMask;changed();scenes();}catch(e){status.textContent=e.message;}});
++ const run=button('Gewählte Kontur / Fläche lokal verfolgen',()=>action(async()=>{if(!state.spatialTrackingAvailable)throw Error('Serverneustart erforderlich.');const single={...project,scenes:[{...scene,spatialText:undefined,objectMask:undefined,trackedText:undefined}]},isMask=mode.value==='mask';const input={kind:isMask?'mask':'planar3d',propertyId:studio.draft.id,project:single,text:label.value};if(isMask){if(points.length<3)throw Error('Mindestens drei Konturpunkte wählen.');input.polygon=points;const xs=points.map(p=>p.x),ys=points.map(p=>p.y);input.region={x:Math.min(...xs),y:Math.min(...ys),width:Math.max(...xs)-Math.min(...xs),height:Math.max(...ys)-Math.min(...ys)};}else{input.corners=points;for(const [key,field]of Object.entries(params))input[key]=Number(field.value);}status.textContent='Lokale Analyse läuft …';const result=await api('/api/video-editor/cinematic-analysis',input);if(isMask)scene.objectMask=result;else{scene.spatialText=result;delete scene.trackedText;}changed();scenes();}));run.disabled=!state.spatialTrackingAvailable;
++ if(scene.objectMask){const keys=el('textarea',undefined,el('label','Masken-Keyframes: Frame, found, points (gleiche Konturpunktzahl)',panel));keys.rows=8;keys.value=JSON.stringify(scene.objectMask.keyframes,null,2);button('Bearbeitete Masken-Keyframes übernehmen',()=>{try{const candidate={...scene,objectMask:{binding:trackingBinding(scene,media.hash,project.format,project.fit),keyframes:JSON.parse(keys.value)}};scene.objectMask=validateSpatialEffects(candidate,media,project).objectMask;changed();status.textContent='Kontur-Keyframes übernommen. MP4 prüfen.';}catch(e){status.textContent=e.message;}});el('p','Die Maske verdeckt 2D- oder 3D-Text. Bei verlorenem Maskenziel wird der Text vollständig ausgeblendet. Neue Zeitkurve oder neuer Zuschnitt benötigt eine neue Analyse.',panel);}
++ button('Objektmaske entfernen',()=>{delete scene.objectMask;changed();scenes();});button('3D-Text entfernen',()=>{delete scene.spatialText;changed();scenes();});
++}
+ 
+ function attachSceneSound(parent,scene,{audio,enabled,changed}){
+  const panel=el('details',undefined,parent);el('summary','Soundeffekt · eigene Audiodatei',panel);el('p','Verwendet die vorhandene Musik-/Tonbibliothek. Nur eigenes oder lizenziertes Material. Der Effekt wird einmal abgespielt, nicht wiederholt.',panel);
+diff --git a/public/local-edit-plan.mjs b/public/local-edit-plan.mjs
+index 5a7e832..44ccd41 100644
+--- a/public/local-edit-plan.mjs
++++ b/public/local-edit-plan.mjs
+@@ -120,6 +120,7 @@ export function automaticCut(project,media,beats=[]){
+   }
+   if(m?.kind==='video'&&Number.isFinite(m.duration)&&m.duration>=s.trim+rampPreset(s.seconds).at(-1).sourceFrame/30){s.speedRamp=rampPreset(s.seconds);s.volume=0;}
+   if(s.trackedText&&s.trackedText.binding!==trackingBinding(s,m?.hash,project.format,project.fit))delete s.trackedText;
++  for(const key of ['objectMask','spatialText'])if(s[key]&&s[key].binding!==trackingBinding(s,m?.hash,project.format,project.fit))delete s[key];
+   start+=s.seconds;return s;
+  });
+  if(start>300)fail('Automatik überschreitet 5 Minuten.');
+@@ -135,10 +136,34 @@ export const cinematicCapabilities=[
+  {id:'renovation',label:'Renovierung',status:'existing-provider-workflow',path:'/creative-studio?tool=renovate-interior'},
+  {id:'removal',label:'Objekte entfernen',status:'existing-provider-workflow',path:'/creative-studio?tool=empty'},
+  {id:'generative-camera',label:'Kling / Higgsfield',status:'existing-provider-workflow',path:'/walkthrough'},
+- {id:'tracking',label:'Echtes 3D-Tracking & Text hinter Objekten',status:'unavailable',reason:'Kein geprüfter 3D-Tracker und kein zeitlich konsistenter Maskenexport vorhanden. Keine 2D-Animation als 3D ausgeben.'},
++ {id:'tracking',label:'Kalibriertes 3D-Flächentracking & Konturmasken',status:'local',path:'/video-editor'},
+ ];
+ 
+ export function trackingBinding(scene,sourceHash,format,fit){return JSON.stringify({mediaId:scene.mediaId,sourceHash,trim:scene.trim,seconds:scene.seconds,speed:scene.speed,speedRamp:scene.speedRamp??null,format,fit});}
++export function polygonAt(keys,frame){
++ let left=keys[0],right=keys.at(-1);for(let i=1;i<keys.length;i++)if(keys[i].frame>=frame){left=keys[i-1];right=keys[i];break;}
++ if(left.found===false||right.found===false)return null;
++ const t=right.frame===left.frame?0:Math.max(0,Math.min(1,(frame-left.frame)/(right.frame-left.frame)));
++ return left.points.map((p,i)=>({x:p.x+(right.points[i].x-p.x)*t,y:p.y+(right.points[i].y-p.y)*t}));
++}
++export function validateContour(points){
++ if(!Array.isArray(points)||points.length<3||points.length>32||points.some(p=>!p||!finite(p.x,0,1)||!finite(p.y,0,1)))fail('Kontur mit 3–32 Punkten innerhalb des Bildes wählen.');
++ const turn=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);let area=0;
++ for(let i=0;i<points.length;i++){const a=points[i],b=points[(i+1)%points.length];area+=a.x*b.y-b.x*a.y;
++  for(let j=i+1;j<points.length;j++){const c=points[j],d=points[(j+1)%points.length];if(Math.hypot(a.x-c.x,a.y-c.y)<1e-5)fail('Konturpunkte dürfen sich nicht wiederholen.');if(j===i+1||(i===0&&j===points.length-1))continue;
++   if(turn(a,b,c)*turn(a,b,d)<=0&&turn(c,d,a)*turn(c,d,b)<=0&&Math.max(a.x,b.x)>=Math.min(c.x,d.x)&&Math.max(c.x,d.x)>=Math.min(a.x,b.x)&&Math.max(a.y,b.y)>=Math.min(c.y,d.y)&&Math.max(c.y,d.y)>=Math.min(a.y,b.y))fail('Objektkontur darf sich nicht selbst schneiden.');
++  }
++ }if(Math.abs(area)<.0002)fail('Objektkontur ist zu klein oder degeneriert.');return points.map(p=>({x:p.x,y:p.y}));
++}
++export function validateSpatialEffects(scene,media,project){
++ const result={},frames=Math.round(scene.seconds*30),binding=trackingBinding(scene,media.hash,project.format,project.fit);
++ const checkKeys=keys=>{if(!Array.isArray(keys)||keys.length<2||keys.length>151||keys[0]?.frame!==0||keys.at(-1)?.frame!==frames-1)fail('Keyframes müssen die ganze Szene abdecken (höchstens 151).');for(let i=0;i<keys.length;i++)if(!Number.isInteger(keys[i]?.frame)||keys[i].frame<0||keys[i].frame>=frames||(i&&keys[i].frame<=keys[i-1].frame))fail('Keyframe-Zeiten prüfen.');};
++ if(scene.objectMask!==undefined||scene.spatialText!==undefined){if(media.kind!=='video'||scene.seconds>15||scene.seconds<.5||Math.abs(scene.seconds*30-frames)>1e-6)fail('Masken und 3D-Tracking benötigen einen Videoclip mit 0,5–15 Sekunden auf vollständigen 30-FPS-Frames.');}
++ if(scene.objectMask!==undefined){const mask=scene.objectMask;if(!mask||mask.binding!==binding)fail('Objektmaske passt nicht mehr zu Quelle, Format oder Zeitkurve.');checkKeys(mask.keyframes);const count=mask.keyframes[0].points?.length;if(!Number.isInteger(count)||count<3||count>32)fail('Objektkontur mit 3–32 Punkten wählen.');const keyframes=mask.keyframes.map(k=>{if(typeof k.found!=='boolean'||!Array.isArray(k.points)||k.points.length!==count||k.points.some(p=>!p||!finite(p.x,0,1)||!finite(p.y,0,1)))fail('Maskenpunkte prüfen; gleiche Punktzahl in jedem Keyframe.');return {frame:k.frame,found:k.found,points:k.found?validateContour(k.points):k.points.map(p=>({x:p.x,y:p.y}))};});result.objectMask={binding,keyframes,method:'polygon-keyframes',reviewRequired:true};}
++ if(scene.spatialText!==undefined){const data=scene.spatialText,aspect=project.format.split(':').map(Number).reduce((a,b)=>a/b);if(scene.trackedText)fail('Für diese Szene entweder 2D- oder 3D-Text verwenden.');if(!data||data.mode!=='calibrated-planar-3d'||data.binding!==binding||!finite(data.focal,.3,5)||!finite(data.planeWidth,.1,10)||!finite(data.planeHeight,.1,10)||!finite(data.depth,0,.3)||!finite(data.aspect,.2,5)||Math.abs(data.aspect-aspect)>1e-6)fail('Kalibrierung oder Quellenbindung des 3D-Trackings prüfen.');if(typeof data.text!=='string'||!data.text.trim()||data.text.length>80||/[\x00-\x1f]/.test(data.text))fail('3D-Text bis 80 Zeichen eingeben.');checkKeys(data.poses);
++ const poses=data.poses.map(p=>{if(!p||typeof p.found!=='boolean'||!Array.isArray(p.r)||p.r.length!==9||p.r.some(v=>!finite(v,-1.001,1.001))||!Array.isArray(p.t)||p.t.length!==3||p.t.some(v=>!finite(v,-10000,10000))||p.t[2]<=.01)fail('Ungültige 3D-Kamerapose.');const r=p.r;for(let a=0;a<3;a++)for(let b=0;b<3;b++){let dot=0;for(let k=0;k<3;k++)dot+=r[k*3+a]*r[k*3+b];if(Math.abs(dot-(a===b?1:0))>.015)fail('3D-Rotation ist nicht orthonormal.');}const det=r[0]*(r[4]*r[8]-r[5]*r[7])-r[1]*(r[3]*r[8]-r[5]*r[6])+r[2]*(r[3]*r[7]-r[4]*r[6]);if(det<.98)fail('3D-Rotation ist gespiegelt.');return {frame:p.frame,found:p.found,r:[...r],t:[...p.t]};});result.spatialText={mode:data.mode,binding,text:data.text.trim(),focal:data.focal,aspect:data.aspect,planeWidth:data.planeWidth,planeHeight:data.planeHeight,depth:data.depth,poses,reviewRequired:true};}
++ return result;
++}
+ export function validateTrackedText(scene,media,project){
+  const tracking=scene.trackedText;if(tracking===undefined)return undefined;
+  if(media.kind!=='video'||scene.seconds>15||!tracking||tracking.mode!=='template-2d'||tracking.binding!==trackingBinding(scene,media.hash,project.format,project.fit))fail('Tracking passt nicht mehr zu Quelle, Zuschnitt oder Zeitkurve. Erneut analysieren oder Tracking entfernen.');
