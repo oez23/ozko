@@ -1,5 +1,16 @@
 # Development and verification report
 
+## Installed object masks and calibrated planar 3D tracking — 2026-12-12
+
+- Added explicit contour masks, translation tracking, editable rotoscoping keyframes, calibrated plane-pose solving and projected depth-layer text in the existing scene editor. Details and limits: [SPATIAL-TRACKING.md](SPATIAL-TRACKING.md).
+- **39/39 installed-source regression tests passed, zero skips**, 74.9 seconds: actual MP4 renders, measured plane/contour motion, decoded final-pixel occlusion, source preservation, HTTP analyses/project persistence, camera/transition/ramp/audio regressions, capture checks, actual property photo, origin/ownership/hash/resource guards and cleanup symlink protection.
+- **2/2 integration tests passed**, zero skips: manifest hashes, apply/backup/rollback, drift refusal, selective installation preserving unrelated concurrent edits, and unknown selected-path rejection. The fixture reconstructs the exact before-hash baseline from verified snapshots rather than treating a current checkout as an original snapshot.
+- The first sandbox regression had 38 passes and an `EPERM` in the existing cleanup test because creating its test junction was denied. The installed-source rerun with the required local permissions passed all 39; no cleanup protection was weakened. Earlier final-pixel assertions also exposed a low-resolution text-readability issue; tighter glyph textures and verification at native export resolution now pass.
+- Five changed/new spatial files were installed with hash checks and backup `backups/cinematic-2026-12-12T07-24-08-006Z-571c02af-1842-431f-957b-d2ecf4aa03c5`. Independently developed branding/music files were retained. No original media were changed.
+- Controlled restart checked all nine job/status routes and owned child processes first, then retained the current Node **22.24.0** executable and `.env`. New process **27204** on port **4817** reports `spatialTrackingAvailable: true` alongside all four existing cinematic flags.
+- Synthetic evidence is retained locally in `.villanya-work/installed-spatial-evidence/`: `tracked-masked.mp4`, `source-synthetic.mp4`, `frame.png`, and numerical measurements. Test logs: `.villanya-work/installed-spatial-regression.txt` and `integration-test-result.txt`. These are deliberately outside OneDrive and not customer property media.
+- Browser UI acceptance remains blocked by the previously recorded automation failure; new UI code is syntax checked, APIs/save/render paths are exercised, and no clicked-through UI success is claimed. No paid calls, merge or deployment. Free-camera reconstruction, automatic deformable semantic masks and video inpainting remain outside this verified increment.
+
 ## Supplementary VSM implementation — 2026-12-11
 
 The publicly described course techniques were rechecked in the browser and mapped to the existing Studio in [VSM-FUNCTION-MAPPING.md](VSM-FUNCTION-MAPPING.md). This follow-up adds working local software rather than a course storefront:

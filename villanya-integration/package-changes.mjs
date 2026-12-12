@@ -3,6 +3,7 @@ import {createHash} from 'node:crypto';import {spawnSync} from 'node:child_proce
 const root=fileURLToPath(new URL('./',import.meta.url)),work=fileURLToPath(new URL('../.villanya-work/',import.meta.url));
 const source=process.argv[2],baseline=process.argv[3];if(!source||!existsSync(path.join(source,'server.mjs')))throw Error('Existing Villanya Studio path required');
 const previous=existsSync(path.join(root,'manifest.json'))?JSON.parse(readFileSync(path.join(root,'manifest.json'),'utf8')).files:[];
+if(previous.some(item=>item.path==='cinematic-spatial.mjs'))throw Error('Advanced Studio baseline: use package-spatial.mjs with the reviewed spatial-baseline snapshot; refusing legacy repackaging.');
 // Server/navigation have advanced independently; do not overwrite those sources.
 const files=['video-editor.mjs','public/video-editor.js','public/local-edit-plan.mjs','public/cinematic-model.mjs','cinematic-analysis.mjs','cinematic-suite.test.mjs','cinematic-tracking.mjs','cinematic-tracking.test.mjs','cinematic-sfx.test.mjs','local-tasks.mjs','local-tasks.test.mjs'];
 const hash=bytes=>createHash('sha256').update(bytes).digest('hex');const manifest=[];let patch='';

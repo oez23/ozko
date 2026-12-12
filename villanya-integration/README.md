@@ -1,12 +1,14 @@
 # Villanya Studio · Cinematic Integration
 
+**Update 12 December 2026:** [Object masks and calibrated 3D plane tracking](SPATIAL-TRACKING.md) are integrated into the existing scene workflow. This package now requires the reviewed advanced Studio baseline for the three edited source files; it refuses an older or concurrently changed editor. See the linked document for exact capabilities, local render proof, installation and remaining limits. Earlier reports below describe their respective historical checkpoints.
+
 This extends the **existing Villanya Studio**, not `villa-reel` with a second app. Read [PROJECT-ANALYSIS.md](PROJECT-ANALYSIS.md) first. The existing Studio is a local non-Git source tree; GitHub PR #1 is a different, smaller Remotion application. This integration package is bound to the verified Studio file hashes. It is not a standalone application and does not migrate the whole Studio into GitHub.
 
-The supplementary course-technique review and SaaS boundaries are documented in [VSM-FUNCTION-MAPPING.md](VSM-FUNCTION-MAPPING.md). The current update targets nine video-related source/test files. Server, shared navigation, HTML shell and creative catalogue have advanced independently and are deliberately excluded from replacement. Their current workspace and Higgsfield integration are preserved.
+The supplementary course-technique review and SaaS boundaries are documented in [VSM-FUNCTION-MAPPING.md](VSM-FUNCTION-MAPPING.md). The current package targets thirteen source/test files, including the shared status-response correction. Server, shared navigation, HTML shell and creative catalogue have advanced independently and are deliberately excluded from replacement. Their current workspace and Higgsfield integration are preserved.
 
 ## Installation into existing Studio source
 
-Node 24 recommended. Existing Studio dependencies and its installed FFmpeg are reused. No additional installation, API key, service, deployment or schema reset is required.
+The existing Studio Node runtime and dependencies are reused; the running instance currently uses Node 22.24.0. Its installed FFmpeg provides local production rendering. No additional installation, API key, service, deployment or schema reset is required.
 
 ```powershell
 node villanya-integration/install.mjs 'C:\Users\ozlem\Documents\Codex\2026-11-01\ich\outputs\Immobilienstudio' --check
@@ -37,7 +39,7 @@ Existing navigation → **Video schneiden · Cinematic Suite** → select stored
 | P1 Music sync | Local mono 8 kHz energy-onset detection with 20 ms windows, 300-second bound and manual review. Photo scene boundaries snap to nearby onsets; video trims are retained. Not a guaranteed downbeat/tempo detector. Uses existing owned music catalogue. |
 | P1 Virtual staging / day-night | Existing image workflows, original comparison, private variant store and AI provenance. Direct links within same navigation. Existing provider enablement, budget, transfer and per-job consent apply. No new live generation tested. |
 | P2 Renovation / removal | Existing creative workflows reused with scene-production links. No new live generation tested. |
-| P2 3D tracking / text behind objects | **Not implemented**. No verified temporal tracker/mask pipeline in existing source. Disabled/explained rather than simulating with 2D animation. |
+| P2 3D tracking / text behind objects | Implemented for a calibrated rectangular plane: four measured targets, 3D rotation/translation, reprojection gate, projected text with raster depth layers. Explicit contour masks have local translation tracking and editable rotoscoping keyframes; they occlude 2D/3D text in actual MP4s. Free-room reconstruction and automatic deformable semantic segmentation remain outside this implementation. See [procedure and limits](SPATIAL-TRACKING.md). |
 | Local 2D object tracking | Real FFmpeg template matching after user selects a textured target; automatically tracked text in the actual MP4. Bounded 15-second/320-pixel analysis, source/time/crop binding, loss detection and explicit review. This does not satisfy 3D camera solving or object masking. |
 | Scene sound effects | Existing owned audio catalogue reused; separate effect per scene with gain and offset. Audio is hash-bound, mixed once and does not loop. Existing background soundtrack remains separate. |
 | Recording readiness | Read-only FPS/HDR/crop/source-length hints and actual render-frame count. Uses video-track duration rather than a longer audio/container duration. No automatic certified quality or cloud capacity claim. |
@@ -56,4 +58,4 @@ Existing navigation → **Video schneiden · Cinematic Suite** → select stored
 
 ## Verification
 
-See [TEST-REPORT.md](TEST-REPORT.md). Studio has no global build/lint step; modified modules are syntax checked, behavior tested, rendered and browser checked. A full source-repository migration, production-grade tracking/masking and live-provider/device acceptance remain open; this package must not be described as completing all of Issue #4.
+See [TEST-REPORT.md](TEST-REPORT.md). The latest installed-source run passed 39/39 tests without skips, including actual tracking/mask renders and decoded output pixels. Modified modules are syntax checked. Current UI acceptance remains blocked by browser automation; earlier UI checks do not prove the new controls. Full source-repository migration, unrestricted tracking/semantic masks and live-provider/device acceptance remain open; this package does not complete all of Issue #4.

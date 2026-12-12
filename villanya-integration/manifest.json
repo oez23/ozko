@@ -4,30 +4,21 @@
   "files": [
     {
       "path": "video-editor.mjs",
-      "beforeSha256": "4048876fa772cc6f9d1141aae7988e94902c84cb173c699aea9e6c9a8b43b7ca",
-      "afterSha256": "8ad9c0fbabb076cadf9097f1a4fe644653eae97dfeb08d771120bf14b3925512",
-      "acceptedBeforeSha256": [
-        "366c192f7f9c022f2ac4cca435ff9f59705000c98c4a906102d69663e35a424d",
-        "ca370fa887b1af09451022bcf2d6834c3e1f121ec1781c5c23e8d1fb5f2d6f09"
-      ]
+      "beforeSha256": "8ad9c0fbabb076cadf9097f1a4fe644653eae97dfeb08d771120bf14b3925512",
+      "afterSha256": "e5f3a00e9aecbe36d57940354ab7de9d40fd4f70e56efb8e2b4909fbff9728ad",
+      "acceptedBeforeSha256": []
     },
     {
       "path": "public/video-editor.js",
-      "beforeSha256": "3282b2a543dd8118c81918492b9bff05024a0ca216891da321cd7b5c222ab734",
-      "afterSha256": "6d51d303382b74db12744ed4e5305d127071d3903e12f1aebd8410b2a1988fd8",
-      "acceptedBeforeSha256": [
-        "339bac9752172d585f4104c273ab716be8d610d0a895793cbbc9ac0dc6a53c72",
-        "a02441f5aad47cecd0b687e087488316620d8f8727e258bde202fec088d7da65",
-        "d74204b1c7b596d6fdcc0cf20be37a598b283796fa2bb9270e27675dc1f6d28f"
-      ]
+      "beforeSha256": "e4263a3d39646573851f7aff2ffee20ce06a81ee102655fc2a46248eee6b4d74",
+      "afterSha256": "eef362dc1db3483b65c598d4664bc23775a92c846a12a55d45a73847609d0baa",
+      "acceptedBeforeSha256": []
     },
     {
       "path": "public/local-edit-plan.mjs",
-      "beforeSha256": "5206dfc0c9699f04a54c46bc790152e814aa838b27b864530a45ddada7bf86c2",
-      "afterSha256": "5d768d4861dd7ac1b233c8e12d344f72da48c735cf2e165bce258b3094013819",
-      "acceptedBeforeSha256": [
-        "9c4b11ddbce56dd70f2fccc19c4e693704d5f55a55bc834d4d79a29de55c481b"
-      ]
+      "beforeSha256": "5d768d4861dd7ac1b233c8e12d344f72da48c735cf2e165bce258b3094013819",
+      "afterSha256": "1988da73a5634f3dac06b2904ae1d1df57efd927f55ccc46330e4af16e7b9bdc",
+      "acceptedBeforeSha256": []
     },
     {
       "path": "public/cinematic-model.mjs",
@@ -82,6 +73,19 @@
       "beforeSha256": "abe7d4f41ab11053e863d82c47513e6060dd6cc1a5efaedab2376d1ab0724b57",
       "afterSha256": "ce5f241e600d0fac62cb9e578ad5ab22f2984385dc8e39177a1209a69f63c731",
       "acceptedBeforeSha256": []
+    },
+    {
+      "path": "cinematic-spatial.mjs",
+      "beforeSha256": null,
+      "afterSha256": "be793e42dd16ddb5925bfb8dd7f03981830e4df0b60fd92589764a80d9e38a6d",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "cinematic-spatial.test.mjs",
+      "beforeSha256": null,
+      "afterSha256": "257159a032f1b66db3c94761a800192f3f9623817173dc0dfb3928b2a4063ebf",
+      "acceptedBeforeSha256": []
     }
-  ]
+  ],
+  "integrationBaseline": "Reviewed existing Studio with branding and local-music integration, 2026-12-11"
 }

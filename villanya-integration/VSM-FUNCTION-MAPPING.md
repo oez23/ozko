@@ -1,5 +1,7 @@
 # VSM Mobile → Villanya Studio: geprüfter Funktionsabgleich
 
+**Aktualisierung 12. Dezember 2026:** Kalibriertes, flächengebundenes 3D-Pose-Tracking und Objektkonturmasken sind jetzt im bestehenden Szeneneditor implementiert, installiert und durch echte MP4s geprüft. Konturen können lokal in Translation verfolgt oder durch Masken-Keyframes rotoskopiert werden; sie verdecken 2D-/3D-Text. Dies ersetzt weder freie Raumrekonstruktion noch automatische semantische Videosegmentierung. [Bedienung, Verfahren und Grenzen](SPATIAL-TRACKING.md), [aktueller Testbericht](TEST-REPORT.md). Die untenstehende Tabelle dokumentiert den vorherigen Stand vom 11. Dezember.
+
 Öffentliche Quelle: https://cursovsmmobile.lovable.app/ — im Browser erneut gelesen. Die Seite beschreibt einen Kurs, keine öffentlich bedienbare Videobearbeitungssoftware. Es wurden keine Kursvideos gekauft, heruntergeladen oder kopiert. Die Implementierung basiert auf selbst entwickelter Software und vorhandenen Studio-Modulen.
 
 ## Abgleich und konkrete Umsetzung
