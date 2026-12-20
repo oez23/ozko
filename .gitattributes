@@ -1,0 +1,6 @@
+# Integration snapshots are hash-bound, including their original line endings.
+villanya-integration/files/** -text whitespace=cr-at-eol,-blank-at-eof
+villanya-integration/*.patch -text -whitespace
+villanya-integration/*.json text eol=lf
+villanya-integration/*.md text eol=lf
+villanya-integration/*.mjs text eol=lf

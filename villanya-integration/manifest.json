@@ -1,0 +1,91 @@
+{
+  "schemaVersion": 1,
+  "targetPackage": "ozko-immobilienstudio",
+  "files": [
+    {
+      "path": "video-editor.mjs",
+      "beforeSha256": "8ad9c0fbabb076cadf9097f1a4fe644653eae97dfeb08d771120bf14b3925512",
+      "afterSha256": "e5f3a00e9aecbe36d57940354ab7de9d40fd4f70e56efb8e2b4909fbff9728ad",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/video-editor.js",
+      "beforeSha256": "e4263a3d39646573851f7aff2ffee20ce06a81ee102655fc2a46248eee6b4d74",
+      "afterSha256": "eef362dc1db3483b65c598d4664bc23775a92c846a12a55d45a73847609d0baa",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/local-edit-plan.mjs",
+      "beforeSha256": "5d768d4861dd7ac1b233c8e12d344f72da48c735cf2e165bce258b3094013819",
+      "afterSha256": "1988da73a5634f3dac06b2904ae1d1df57efd927f55ccc46330e4af16e7b9bdc",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "public/cinematic-model.mjs",
+      "beforeSha256": null,
+      "afterSha256": "eb1df63d9b966be7e521789d9b9410e56803dbc346eb626318979f32a147f177",
+      "acceptedBeforeSha256": [
+        "bc1b7150b38549cf2e4b45ce654e460fcdb429d77cdce9779846bd3f0c6d4172"
+      ]
+    },
+    {
+      "path": "cinematic-analysis.mjs",
+      "beforeSha256": null,
+      "afterSha256": "e4aaec9769ae03d0882a99d8356b6ddf14b4d12416d9e7e1d5af21e4433b2429",
+      "acceptedBeforeSha256": [
+        "586d7785e6cebe2d1623cc79d778f1104567c178d6936bf4d40ddb986695a434"
+      ]
+    },
+    {
+      "path": "cinematic-suite.test.mjs",
+      "beforeSha256": null,
+      "afterSha256": "0372b76ea6123fa4e2844d504672cea7f1102ac5a6da76743e86b5990ecce0aa",
+      "acceptedBeforeSha256": [
+        "1a879905b87d3507121fac81c60f8d20f17410c93f761fcdb216c4968a5b46f1"
+      ]
+    },
+    {
+      "path": "cinematic-tracking.mjs",
+      "beforeSha256": null,
+      "afterSha256": "d1321850f4ef03c3793af9a350c9160a10090e892a26bc21b4b88a860f4e13af",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "cinematic-tracking.test.mjs",
+      "beforeSha256": null,
+      "afterSha256": "f7e14a38c7ae88d162b568df0e7fca5f20e3faa78c53e8d66c7d51004c12cada",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "cinematic-sfx.test.mjs",
+      "beforeSha256": null,
+      "afterSha256": "b7f0b63f3b408a4357760509d313ec67ca63e3b400e132152b58ada1ec24bdf4",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "local-tasks.mjs",
+      "beforeSha256": "faff95d4c78ee3e137f66c680495b537d646deebf42f3ae344ec96984012ad87",
+      "afterSha256": "520928c23885949b8dd4545134742621473898217abc03c8bea1481ab7928fe5",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "local-tasks.test.mjs",
+      "beforeSha256": "abe7d4f41ab11053e863d82c47513e6060dd6cc1a5efaedab2376d1ab0724b57",
+      "afterSha256": "ce5f241e600d0fac62cb9e578ad5ab22f2984385dc8e39177a1209a69f63c731",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "cinematic-spatial.mjs",
+      "beforeSha256": null,
+      "afterSha256": "be793e42dd16ddb5925bfb8dd7f03981830e4df0b60fd92589764a80d9e38a6d",
+      "acceptedBeforeSha256": []
+    },
+    {
+      "path": "cinematic-spatial.test.mjs",
+      "beforeSha256": null,
+      "afterSha256": "257159a032f1b66db3c94761a800192f3f9623817173dc0dfb3928b2a4063ebf",
+      "acceptedBeforeSha256": []
+    }
+  ],
+  "integrationBaseline": "Reviewed existing Studio with branding and local-music integration, 2026-12-11"
+}
