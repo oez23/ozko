@@ -1,5 +1,15 @@
 # Lokale Automatik im bestehenden Videoeditor
 
+Die Option „Raumfolge aus Bildmotiven ableiten“ nutzt den vorhandenen lokalen CLIP-Worker. Die Analyse läuft in Gruppen mit höchstens zwölf Medien. Nur akzeptierte Ergebnisse mit passender Medienkennung und passendem Quellhash fließen als Sortierhilfe ein. Manuelle Szenenbezeichnungen haben Vorrang. Vermutete Raumnamen werden weder als Objektangabe noch als Sprechertext gespeichert. Fehlt das Modell, bleiben die Dateinamen verfügbar. Bei einem Analysefehler lässt sich die Option abschalten. Bestehende zeitgebundene Effekte schützen die Szenenreihenfolge.
+
+Der Oberflächentest startet ein getrenntes Headless-Chrome-Profil. Er lädt die installierte Editor-Oberfläche und verwendet ein temporäres Testobjekt, die echten Analyse- und Renderhandler und das Repositoryfoto. Der Test klickt auf Hinzufügen, Schritt 4 und die Automatik, prüft den Start der Bildanalyse und wartet auf eine fortschreitende Wiedergabe. Das separate Testobjekt ersetzt weder eine produktive Anmeldung noch eine Prüfung sämtlicher Abteilungsrechte.
+
+```powershell
+node villanya-integration/automatic-browser.test.mjs '<Studio>'
+```
+
+Das Update von Version 1 benötigt den Git-Stand 5e7f160 zur Prüfung auf parallele Änderungen. Die aktuelle Version erhält die übrigen Editor-Erweiterungen.
+
 In Schritt 4 nach der Auswahl der Szenen „Automatisch schneiden und MP4 erstellen“ wählen. Ungespeicherte Änderungen werden zunächst als separate Kopie gesichert. Die Automatik speichert danach eine neue Schnittfassung und startet die vorhandene lokale Renderwarteschlange. Der vorhandene MP4-Player dient zur Abnahme. Keine automatische Veröffentlichung.
 
 Bei Musik erkennt der Editor Energieanstiege für Fotoschnitte. Die Reihenfolge folgt editierbaren Raum- und Dateinamen. Bestehende Masken, Tonereignisse, Untertitel oder Zeitkurven erhalten den Schnitt. Für unbearbeitete Szenen werden lokale Belichtungsvorschläge übernommen. Quellen und Laufzeit werden vor dem Export geprüft.

@@ -1,4 +1,28 @@
-// Villanya automatic production v1
+// Villanya automatic production v2
+async function visualRoomOrder(media,propertyId,report){
+ const status=await api('/api/local-edit');
+ if(!status.visionAvailable)return media;
+ const hints=new Map();
+ for(let i=0;i<media.length;i+=12){
+  const batch=media.slice(i,i+12);
+  report('Raummotive lokal erkennen · '+(i+1)+'–'+(i+batch.length));
+  const {id}=await api('/api/local-edit/vision',{propertyId,mediaIds:batch.map(m=>m.id)});
+  const deadline=Date.now()+300000;
+  for(;;){
+   const job=(await api('/api/local-edit')).jobs.find(j=>j.id===id);
+   if(!job||Date.now()>deadline)throw Error('Raumanalyse nicht verfügbar.');
+   if(job.status==='done'){
+    for(const item of job.result.items){
+     if(item.accepted&&batch.some(m=>m.id===item.mediaId&&m.hash===item.hash))hints.set(item.mediaId,item.label);
+    }
+    break;
+   }
+   if(!['running','queued'].includes(job.status))throw Error(job.error||'Raumanalyse fehlgeschlagen.');
+   await new Promise(resolve=>setTimeout(resolve,900));
+  }
+ }
+ return media.map(m=>hints.has(m.id)?{...m,name:hints.get(m.id)}:m);
+}
 async function produceLocalFilm({source,media,propertyId,revision,voice,analyze,saveCopy,start,report,makeSpeech}){
  if(!source.scenes.length)throw Error('Fotos oder Clips zum Film hinzufügen.');
  const original=structuredClone(source);
@@ -65,6 +89,8 @@ function mountAutomaticFilm(){
   }
  }).catch(()=>el('p','Lokale Stimmen derzeit nicht abrufbar.',box));
  const run=el('button','Automatisch schneiden und MP4 erstellen',box);run.type='button';
+ const visionLabel=el('label','Raumfolge aus Bildmotiven ableiten · nur als Sortierhilfe',box);
+ const vision=el('input',undefined,visionLabel);vision.type='checkbox';vision.checked=true;
  const progress=el('p','',box);progress.setAttribute('role','status');
  run.onclick=()=>action(async()=>{
   if(running||uploading||pendingFiles.length||assistantUI?.isBusy()||assistantUI?.hasPending())throw Error('Upload oder Bearbeitung zuerst abschließen.');
@@ -87,7 +113,15 @@ function mountAutomaticFilm(){
     if(studio.media.find(old=>old.id===m.id)?.hash!==m.hash)throw Error('Quelle geändert. Neu laden.');
     media.push(await details(m));
    }
-   await produceLocalFilm({source:project,media,propertyId,revision,voice:selected,report,
+   let orderedMedia=media;
+   if(vision.checked&&!project.captions?.length&&!project.scenes.some(s=>s.objectMask||s.trackedText||s.spatialText||s.soundEffect||s.speedRamp)){
+    const hints=await visualRoomOrder(media,propertyId,report);
+    orderedMedia=hints.map(m=>{
+     const manual=project.scenes.find(s=>s.mediaId===m.id&&s.label?.trim());
+     return manual?{...m,name:manual.label}:m;
+    });
+   }
+   await produceLocalFilm({source:project,media:orderedMedia,propertyId,revision,voice:selected,report,
     analyze:payload=>api('/api/video-editor/cinematic-analysis',payload),
     makeSpeech:async(text,voiceId,duration)=>{
      const response=await fetch('/api/image-video/narration-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({propertyId,narration:{enabled:true,text,voiceId}})});
